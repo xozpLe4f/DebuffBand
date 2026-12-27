@@ -14,5 +14,5 @@
   ],
   "RepoUrl": "https://github.com/xozpLe4f/DebuffBand",
   "IconUrl": "https://raw.githubusercontent.com/xozpLe4f/DebuffBand/main/images/icon.png",
-  "Changelog": "最初の公開です。"
+  "Changelog": "大きさを、40〜300 %の間で変えられるようにしました(今までは70〜150 %)。フルHDではより小さく、4Kではより大きくできます。今の設定は、そのまま引き継がれます。"
 }

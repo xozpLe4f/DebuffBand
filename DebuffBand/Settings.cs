@@ -26,8 +26,10 @@ public sealed class Settings : IPluginConfiguration
 {
     public const int MinSeconds = 1;
     public const int MaxSeconds = 30;
-    public const int MinSize = 70;
-    public const int MaxSize = 150;
+
+    // 帯は決まったピクセル数で描くので、同じ大きさでも、フルHDでは大きく、4Kでは小さく見える。どちらでも合わせられる範囲にする。
+    public const int MinSize = 40;
+    public const int MaxSize = 300;
     public const int SizeStep = 5;
     public const int MinSpeed = 50;
     public const int MaxSpeed = 200;

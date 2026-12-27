@@ -151,8 +151,8 @@ public sealed class Plugin : IDalamudPlugin, ISettingsHost
 
     private double NowMs => clock.Elapsed.TotalMilliseconds;
 
-    /// <summary>ゲーム画面の一覧の拡大率。</summary>
-    private float ListScale => ImGuiHelpers.GlobalScale * settings.Size / 100f;
+    /// <summary>ゲーム画面の一覧の拡大率。飾りの画像が大きくなりすぎないよう、上限を付ける。</summary>
+    private float ListScale => Math.Clamp(ImGuiHelpers.GlobalScale * settings.Size / 100f, 0.25f, 5f);
 
     // ------------------------------------------------------------------
     // 毎フレームの処理
