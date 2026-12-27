@@ -208,16 +208,31 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         ui.Text(24f, Foot + 2f, $"バージョン {host.Version}", Theme.Sub, UiFont.Small);
     }
 
-    /// <summary>見本が動く場所。大きさは実際と同じで、入りきらなければ1つだけにする。後ろのゲーム画面が透けるので、実際の背景での見え方が分かる。</summary>
+    /// <summary>
+    /// 見本が動く場所。後ろのゲーム画面が透けるので、実際の背景での見え方が分かる。
+    /// 大きさは実際と同じ。2つ入りきらなければ1つにし、それでも幅が足りなければ、縮めて見せる。
+    /// </summary>
     private void DrawStage(float listScale)
     {
+        const float gap = 14f;
         ui.Fill(Side, Head, Main, StageHeight, Theme.Shade, alpha: Theme.StageShade);
         var (tracker, ms) = stage.Rows(settings, now, listScale > ui.Scale * 1.07f);
-        ui.List.PushClipRect(ui.At(Side, Head), ui.At(Width, Top), true);
-        list.Draw(ui.List, ui.At(Side + (Main / 2f), Head + (StageHeight / 2f)), listScale, BandLook.Of(settings), tracker.Rows, ms, tracker.More);
-        ui.List.PopClipRect();
-    }
+        var (min, max, center) = (ui.At(Side, Head), ui.At(Width, Top), ui.At(Side + (Main / 2f), Head + (StageHeight / 2f)));
+        var factor = MathF.Min(1f, (Main - (gap * 2f)) * ui.Scale / (list.WidthOf(settings.Design) * listScale));
+        ui.List.PushClipRect(min, max, true);
+        if (factor < 1f)
+        {
+            using (new ShrinkScope(ui.List, min, max, center, factor)) DrawSample();
+            ui.Text(Side + 14f, Top - 14f, $"見本は {factor * 100f:0} % に縮めて表示しています。", Theme.Sub, UiFont.Small);
+        }
+        else
+        {
+            DrawSample();
+        }
 
+        ui.List.PopClipRect();
+        void DrawSample() => list.Draw(ui.List, center, listScale, BandLook.Of(settings), tracker.Rows, ms, tracker.More);
+    }
     // ------------------------------------------------------------------
     // デザイン
     // ------------------------------------------------------------------
