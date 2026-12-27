@@ -36,6 +36,9 @@ internal sealed class BandList : IDisposable
     private readonly List<(BandRow Row, float Middle)> placed = [];
     private (float Scale, int Lines) brokenFor;
 
+    /// <summary>一覧の幅。拡大率 1 のとき。</summary>
+    public float WidthOf(BandDesign design) => designs[(int)design].Width;
+
     /// <summary>前の <see cref="Draw"/> で、書体と画像がそろっていたか。行がないだけのときも true。</summary>
     public bool Ready { get; private set; }
 
