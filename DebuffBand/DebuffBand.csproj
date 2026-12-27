@@ -1,0 +1,13 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+
+    <!-- エラーの場所を示す情報はDLLに入れたまま、作った人のPCのフォルダ名だけを入れない。 -->
+    <PathMap>$(MSBuildProjectDirectory)=/DebuffBand</PathMap>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 起動時に飾りの画像を作る System.Drawing のため。実行時はDalamudが読み込み済み。 -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+  </ItemGroup>
+</Project>

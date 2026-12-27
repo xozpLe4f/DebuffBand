@@ -1,0 +1,18 @@
+{
+  "Author": "xozpLe4f",
+  "Name": "DebuffBand",
+  "MinimumDalamudVersion": "15.0.5.0",
+  "Punchline": "自分に付いたデバフの名前と効果を、画面に並べて表示します。",
+  "Description": "自分に付いたデバフのアイコン、名前、残り時間、効果を、画面に並べて表示します。変わるのは自分の画面の見た目だけです。\n\n「/dband」で設定画面を開き、4種類のデザイン、位置、大きさ、動きなどを選べます。「/dband off」で隠せます。",
+  "Tags": [
+    "debuff",
+    "status",
+    "デバフ"
+  ],
+  "CategoryTags": [
+    "ui"
+  ],
+  "RepoUrl": "https://github.com/xozpLe4f/DebuffBand",
+  "IconUrl": "https://raw.githubusercontent.com/xozpLe4f/DebuffBand/main/images/icon.png",
+  "Changelog": "最初の公開です。"
+}
