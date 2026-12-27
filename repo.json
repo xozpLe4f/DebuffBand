@@ -3,7 +3,7 @@
     "Author": "xozpLe4f",
     "Name": "DebuffBand",
     "InternalName": "DebuffBand",
-    "AssemblyVersion": "1.0.0.0",
+    "AssemblyVersion": "1.1.0.0",
     "MinimumDalamudVersion": "15.0.5.0",
     "Description": "自分に付いたデバフのアイコン、名前、残り時間、効果を、画面に並べて表示します。変わるのは自分の画面の見た目だけです。\n\n「/dband」で設定画面を開き、4種類のデザイン、位置、大きさ、動きなどを選べます。「/dband off」で隠せます。",
     "ApplicableVersion": "any",
@@ -24,13 +24,13 @@
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/xozpLe4f/DebuffBand",
     "IconUrl": "https://raw.githubusercontent.com/xozpLe4f/DebuffBand/main/images/icon.png",
-    "Changelog": "最初の公開です。",
+    "Changelog": "大きさを、40〜300 %の間で変えられるようにしました(今までは70〜150 %)。フルHDではより小さく、4Kではより大きくできます。今の設定は、そのまま引き継がれます。",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1798364963,
+    "LastUpdate": 1798369159,
     "DownloadCount": 0,
-    "DownloadLinkInstall": "https://github.com/xozpLe4f/DebuffBand/releases/download/v1.0.0/DebuffBand.zip",
-    "DownloadLinkUpdate": "https://github.com/xozpLe4f/DebuffBand/releases/download/v1.0.0/DebuffBand.zip",
-    "DownloadLinkTesting": "https://github.com/xozpLe4f/DebuffBand/releases/download/v1.0.0/DebuffBand.zip"
+    "DownloadLinkInstall": "https://github.com/xozpLe4f/DebuffBand/releases/download/v1.1.0/DebuffBand.zip",
+    "DownloadLinkUpdate": "https://github.com/xozpLe4f/DebuffBand/releases/download/v1.1.0/DebuffBand.zip",
+    "DownloadLinkTesting": "https://github.com/xozpLe4f/DebuffBand/releases/download/v1.1.0/DebuffBand.zip"
   }
 ]
