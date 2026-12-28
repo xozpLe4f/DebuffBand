@@ -44,6 +44,9 @@ public sealed class Settings : IPluginConfiguration
 
     public bool Enabled { get; set; } = true;
 
+    /// <summary>設定画面などの言語。選ぶまでは、ゲームの言語に合わせる。</summary>
+    public UiLanguage Language { get; set; } = UiLanguage.Auto;
+
     public BandDesign Design { get; set; } = BandDesign.Plate;
 
     /// <summary>効果の文章を出すか。</summary>
@@ -95,6 +98,7 @@ public sealed class Settings : IPluginConfiguration
     internal void Repair()
     {
         var initial = new Settings();
+        if (!Enum.IsDefined(Language)) Language = initial.Language;
         if (!Enum.IsDefined(Design)) Design = initial.Design;
         if (!Enum.IsDefined(Align)) Align = initial.Align;
         if (!Enum.IsDefined(From)) From = initial.From;

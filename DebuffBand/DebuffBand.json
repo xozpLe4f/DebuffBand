@@ -2,8 +2,8 @@
   "Author": "xozpLe4f",
   "Name": "DebuffBand",
   "MinimumDalamudVersion": "15.0.5.0",
-  "Punchline": "自分に付いたデバフの名前と効果を、画面に並べて表示します。",
-  "Description": "自分に付いたデバフのアイコン、名前、残り時間、効果を、画面に並べて表示します。変わるのは自分の画面の見た目だけです。\n\n「/dband」で設定画面を開き、4種類のデザイン、位置、大きさ、動きなどを選べます。「/dband off」で隠せます。",
+  "Punchline": "Lists the debuffs on you with their names and effects. / 自分に付いたデバフの名前と効果を、画面に並べて表示します。",
+  "Description": "Shows the icon, name, remaining time, and effect of every debuff on you as a list on your screen. It only changes what you see.\n\nType /dband to open the settings, where you can choose one of four designs and change the position, size, motion, and more. /dband off hides the list. You can switch between English and Japanese under \"language\".\n\n自分に付いたデバフのアイコン、名前、残り時間、効果を、画面に並べて表示します。変わるのは自分の画面の見た目だけです。\n\n「/dband」で設定画面を開き、4種類のデザイン、位置、大きさ、動きなどを選べます。「/dband off」で隠せます。言語は「language」で、日本語と英語を切り替えられます。",
   "Tags": [
     "debuff",
     "status",
@@ -14,5 +14,5 @@
   ],
   "RepoUrl": "https://github.com/xozpLe4f/DebuffBand",
   "IconUrl": "https://raw.githubusercontent.com/xozpLe4f/DebuffBand/main/images/icon.png",
-  "Changelog": "大きさを、40〜300 %の間で変えられるようにしました(今までは70〜150 %)。フルHDではより小さく、4Kではより大きくできます。今の設定は、そのまま引き継がれます。"
+  "Changelog": "The plugin is now available in English. Switch with \"language\" at the bottom left of the settings. English, German, and French texts no longer break in the middle of a word.\n\n英語に対応しました。設定画面の左下の「language」で切り替えられます。日本語での見た目は変わらず、今の設定もそのまま引き継がれます。"
 }

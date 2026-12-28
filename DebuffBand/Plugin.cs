@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Game;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Textures;
@@ -52,6 +53,8 @@ public sealed class Plugin : IDalamudPlugin, ISettingsHost
     private readonly ErrorBreaker breaker = new();
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private readonly string version;
+    private readonly bool gameIsJapanese;
+    private readonly CommandInfo command;
     private readonly bool commandRegistered;
     private readonly Func<uint, IDalamudTextureWrap?> iconOf;
     private double? sampleSince;
@@ -84,6 +87,8 @@ public sealed class Plugin : IDalamudPlugin, ISettingsHost
         this.log = log;
         version = typeof(Plugin).Assembly.GetName().Version?.ToString(3) ?? "?";
         settings = LoadSettings();
+        gameIsJapanese = data.Language == ClientLanguage.Japanese;
+        Words.Use(settings.Language, gameIsJapanese);
         book = new DebuffBook(data.GetExcelSheet<StatusSheet>());
         reader = new DebuffReader(book);
         fonts = new ListFonts(pluginInterface.UiBuilder);
@@ -103,10 +108,8 @@ public sealed class Plugin : IDalamudPlugin, ISettingsHost
         windows.AddWindow(window);
         standard = new StandardText(interop, log, records, () => NowMs, StandardText.FindFunction, StandardText.FindMyQueue);
 
-        commandRegistered = commands.AddHandler(CommandName, new CommandInfo(OnCommand)
-        {
-            HelpMessage = "設定画面を開きます。「/dband on」と「/dband off」で表示の切り替え、「/dband test」で見本の表示、「/dband log」で不具合を調べるための記録の保存ができます。",
-        });
+        command = new CommandInfo(OnCommand) { HelpMessage = Words.CommandHelp };
+        commandRegistered = commands.AddHandler(CommandName, command);
         framework.Update += OnUpdate;
         pluginInterface.UiBuilder.Draw += OnDraw;
         pluginInterface.UiBuilder.OpenConfigUi += OpenSettings;
@@ -218,7 +221,7 @@ public sealed class Plugin : IDalamudPlugin, ISettingsHost
         {
             if (stopAnnounced) return;
             stopAnnounced = true;
-            Print("エラーが続いたため、表示を止めました。プラグインを読み込み直すまで、このままです。");
+            Print(Words.Stopped);
             return;
         }
 
@@ -297,13 +300,20 @@ public sealed class Plugin : IDalamudPlugin, ISettingsHost
 
     string ISettingsHost.Version => version;
 
-    string? ISettingsHost.Problem => fonts.Failure is { } reason ? $"文字を用意できませんでした: {reason.Message}" : null;
+    string? ISettingsHost.Problem => fonts.Failure is { } reason ? Words.FontsFailed(reason.Message) : null;
 
     string? ISettingsHost.StandardProblem => standard.Problem;
 
     DebuffInfo? ISettingsHost.InfoOf(uint id) => book.Find(id);
 
     IDalamudTextureWrap? ISettingsHost.IconOf(uint icon) => iconOf(icon);
+
+    void ISettingsHost.UseLanguage(UiLanguage language)
+    {
+        settings.Language = language;
+        Words.Use(language, gameIsJapanese);
+        command.HelpMessage = Words.CommandHelp;
+    }
 
     /// <summary>ゲーム画面に見本を出しているか。</summary>
     public bool Testing
@@ -354,19 +364,19 @@ public sealed class Plugin : IDalamudPlugin, ISettingsHost
                 break;
             case "test":
                 Testing = !Testing;
-                Print(Testing ? "見本を表示しています。もう一度「/dband test」で止まります。" : "見本を止めました。");
-                if (fonts.Failure is { } reason) Print($"文字を用意できませんでした: {reason.Message}");
+                Print(Testing ? Words.SampleStarted : Words.SampleStopped);
+                if (fonts.Failure is { } reason) Print(Words.FontsFailed(reason.Message));
                 break;
             case "design":
                 settings.Design = (BandDesign)(((int)settings.Design + 1) % Enum.GetValues<BandDesign>().Length);
                 Save();
-                Print($"デザインを「{BandDesigns.NameOf(settings.Design)}」にしました。");
+                Print(Words.DesignChanged(settings.Design));
                 break;
             case "log":
                 SaveRecords();
                 break;
             default:
-                Print($"バージョン {version}、表示は{(settings.Enabled ? "オン" : "オフ")}です。「{CommandName}」だけで設定画面が開きます。あとに付けられるのは、on、off、test、log です。");
+                Print(Words.Usage(version, settings.Enabled));
                 break;
         }
     }
@@ -375,7 +385,7 @@ public sealed class Plugin : IDalamudPlugin, ISettingsHost
     {
         settings.Enabled = on;
         Save();
-        Print(on ? "デバフの一覧を表示します。" : "デバフの一覧を隠しました。");
+        Print(on ? Words.Shown : Words.Hidden);
     }
 
     private void SaveRecords()
@@ -384,12 +394,12 @@ public sealed class Plugin : IDalamudPlugin, ISettingsHost
         {
             var path = Path.Combine(pluginInterface.GetPluginConfigDirectory(), "debuffs.tsv");
             var count = records.Save(path, $"DebuffBand {version}, enabled={settings.Enabled}, stopped={breaker.Tripped}, hidestandard={settings.HideStandard}, hooked={standard.Active}", book);
-            Print($"記録 {count}件を保存しました。");
+            Print(Words.RecordsSaved(count));
         }
         catch (Exception ex)
         {
             log.Error(ex, "Could not save the records");
-            Print($"記録を保存できませんでした: {ex.Message}");
+            Print(Words.RecordsFailed(ex.Message));
         }
     }
 
