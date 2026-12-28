@@ -142,7 +142,7 @@ internal sealed class PlateBand(IListFonts fonts, BandWords words, Func<IArtShee
         if (row.Total > 0f) stamp.Center(sheet.Glow, new Vector2(end, (min.Y + max.Y) / 2f), 9f * s, band.Color.Light, alpha * 0.8f);
     }
 
-    /// <summary>残り時間。at は数字の中心。数字の書体に「分」はないので、そこだけ効果の書体で書く。</summary>
+    /// <summary>残り時間。at は数字の中心。数字の書体に「分」や「m」はないので、そこだけ効果の書体で書く。</summary>
     private void Number(ImDrawListPtr draw, float remaining, Vector2 at, float s, float alpha)
     {
         if (alpha <= 0f) return;
@@ -152,7 +152,7 @@ internal sealed class PlateBand(IListFonts fonts, BandWords words, Func<IArtShee
         float digits, unit = 0f, size;
         if (minutes)
         {
-            using (fonts.Push(ListFont.Effect)) unit = ImGui.CalcTextSize("分").X;
+            using (fonts.Push(ListFont.Effect)) unit = ImGui.CalcTextSize(Words.MinuteUnit).X;
             at.X -= unit * 0.4f;
         }
 
@@ -168,7 +168,7 @@ internal sealed class PlateBand(IListFonts fonts, BandWords words, Func<IArtShee
         using (fonts.Push(ListFont.Effect))
         {
             var bottom = at.Y + (size * (NumberBottom - NumberTop) / 2f);
-            Paint.Text(draw, new Vector2(MathF.Round(at.X - ((digits + unit) / 2f) + digits), MathF.Round(bottom - ImGui.GetFont().Ascent)), color, "分", alpha, 1.5f * s, NumberEdge);
+            Paint.Text(draw, new Vector2(MathF.Round(at.X - ((digits + unit) / 2f) + digits), MathF.Round(bottom - ImGui.GetFont().Ascent)), color, Words.MinuteUnit, alpha, 1.5f * s, NumberEdge);
         }
     }
 

@@ -24,8 +24,9 @@ internal sealed class BandWords(IListFonts fonts)
         {
             var ascent = ImGui.GetFont().Ascent;
             var y = MathF.Round(top + (23.5f * s) - ascent);
-            Paint.Text(draw, new Vector2(x, y), Paint.White, band.Info.Name, alpha, 1.6f * s, edge);
-            var next = x + ImGui.CalcTextSize(band.Info.Name).X;
+            var (width, shrink) = Fit(band.Info.Name, s);
+            Paint.Text(draw, new Vector2(x, y + (ascent * (1f - shrink))), Paint.White, band.Info.Name, alpha, 1.6f * s, edge, ImGui.GetFontSize() * shrink);
+            var next = x + width;
             if (band.Row.Stacks > 0)
             {
                 // スタックが増えたら、少し大きくなってから戻る。
@@ -58,7 +59,7 @@ internal sealed class BandWords(IListFonts fonts)
     {
         using (fonts.Push(ListFont.Effect))
         {
-            var text = string.Create(CultureInfo.InvariantCulture, $"ほか{count}件");
+            var text = Words.More(count);
             var size = ImGui.CalcTextSize(text);
             if (centered) x -= size.X / 2f;
             Paint.Text(draw, new Vector2(MathF.Round(x), MathF.Round(y - (size.Y / 2f))), EffectColor, text, alpha, 1.6f * s, MoreEdge);
@@ -70,14 +71,21 @@ internal sealed class BandWords(IListFonts fonts)
     {
         using (fonts.Push(ListFont.Name))
         {
-            var width = ImGui.CalcTextSize(band.Info.Name).X;
+            var (width, _) = Fit(band.Info.Name, s);
             if (band.Row.Stacks > 0) width += (7f * s) + (ImGui.CalcTextSize(band.Info.MaxStacks >= 10 ? "×00" : "×0").X * 0.8f);
-            if (withTime) width += (15f * s) + ImGui.CalcTextSize(band.Row.Total >= 60f ? "00分" : "00").X;
+            if (withTime) width += (15f * s) + ImGui.CalcTextSize(band.Row.Total >= 60f ? "00" + Words.MinuteUnit : "00").X;
             return width;
         }
     }
 
+    /// <summary>今の書体での名前の幅と、収めるための文字の縮め方。1 ならそのまま。長い名前はフランス語とドイツ語にある。</summary>
+    private static (float Width, float Shrink) Fit(string name, float s)
+    {
+        var (width, most) = (ImGui.CalcTextSize(name).X, BandLayout.NameWidth * s);
+        return width > most ? (most, most / width) : (width, 1f);
+    }
+
     public static string TimeText(float seconds) => seconds >= 60f
-        ? string.Create(CultureInfo.InvariantCulture, $"{(int)(seconds / 60f)}分")
+        ? string.Create(CultureInfo.InvariantCulture, $"{(int)(seconds / 60f)}{Words.MinuteUnit}")
         : string.Create(CultureInfo.InvariantCulture, $"{(int)MathF.Ceiling(seconds)}");
 }

@@ -16,22 +16,15 @@ public enum BandDesign
     Line = 3,
 }
 
-internal static class BandDesigns
-{
-    public static string NameOf(BandDesign design) => design switch
-    {
-        BandDesign.Star => "星の光",
-        BandDesign.Gear => "時の歯車",
-        BandDesign.Line => "シンプル",
-        _ => "金の銘板",
-    };
-}
-
 /// <summary>どのデザインでも同じ寸法。拡大率 1 のときのピクセル。</summary>
 internal static class BandLayout
 {
     public const int MaxLines = 3;
     public const float EffectWidth = 360f;
+
+    /// <summary>名前がこれより長ければ、文字を小さくして収める。日本語と英語の名前は、どれもこれより短い。</summary>
+    public const float NameWidth = 345f;
+
     public const float Icon = 50f;
     public const float IconWidth = Icon * 0.75f;
 
