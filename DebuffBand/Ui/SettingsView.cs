@@ -26,6 +26,9 @@ internal interface ISettingsHost
     /// <summary>設定画面を隠して、位置を決め始める。</summary>
     void StartPlacing();
 
+    /// <summary>プラグインの言語を変える。保存はしない。</summary>
+    void UseLanguage(UiLanguage language);
+
     /// <summary>標準の文字を消せない理由。問題がなければ null。</summary>
     string? StandardProblem { get; }
 
@@ -67,23 +70,8 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         Hide,
     }
 
-    private static readonly (Page Page, string Label)[] Pages = [(Page.Design, "デザイン"), (Page.Content, "表示する内容"), (Page.Place, "位置と動き"), (Page.Hide, "隠すデバフ")];
-
     /// <summary>選ぶ絵の並び。左上から右へ、下の段へと続く。</summary>
-    private static readonly (BandDesign Design, string Note)[] Designs =
-    [
-        (BandDesign.Line, "細い光の線で縁取る、飾りの少ない帯"),
-        (BandDesign.Plate, "金の枠に光が走り、下のゲージが減っていく"),
-        (BandDesign.Star, "光の線から帯が開き、流れ星のように抜ける"),
-        (BandDesign.Gear, "歯車が帯を引き出し、1秒ごとに回る"),
-    ];
-
-    private static readonly string[] LineNames = ["1行", "2行", "3行"];
-    private static readonly string[] HoldNames = ["消えるまで", "決めた秒数だけ"];
-    private static readonly string[] AlignNames = ["左の端をそろえる", "行ごとに中央"];
-    private static readonly string[] FromNames = ["左から", "右から"];
-    private static readonly string[] ToNames = ["左へ", "右へ"];
-    private static readonly string[] HideNames = ["表示する", "隠す"];
+    private static readonly BandDesign[] Designs = [BandDesign.Line, BandDesign.Plate, BandDesign.Star, BandDesign.Gear];
 
     private readonly Panel ui = new(fonts);
     private readonly StageSample stage = new();
@@ -148,7 +136,7 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
 
     private void DrawHead()
     {
-        const string label = "デバフを表示する";
+        var label = Words.ShowDebuffs;
         ui.Fill(0f, 0f, Width, Head, Theme.Side, Radius, ImDrawFlags.RoundCornersTop);
         ui.Text(24f, Head / 2f, "DebuffBand", Theme.Text, UiFont.Heading);
 
@@ -168,7 +156,7 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         ui.Stroke(close + 22f, 23f, close + 12f, 33f, cross, 2f);
 
         // 伝えるべき問題があるときだけ、上の空いているところに出す。
-        var problem = host.Problem ?? (saveFailed ? "設定を保存できませんでした。今の設定は、ゲームを終えると失われます。" : null);
+        var problem = host.Problem ?? (saveFailed ? Words.SaveFailed : null);
         if (problem is not null) ui.Paragraph(Left, 19f, toggle - 24f - Left, problem, Theme.Warn, 18f);
     }
 
@@ -189,24 +177,40 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
     private void DrawSide()
     {
         ui.Fill(0f, Head, Side, Height - Head, Theme.Side, Radius, ImDrawFlags.RoundCornersBottomLeft);
-        for (var i = 0; i < Pages.Length; i++)
+        foreach (var target in Enum.GetValues<Page>())
         {
-            var (target, label) = Pages[i];
+            var i = (int)target;
             var top = 64f + (i * 46f);
             var here = target == page;
             var pressed = ui.Press($"page.{i}", 12f, top, 160f, 42f, out var hovered);
             if (here) ui.Fill(12f, top, 160f, 42f, Theme.Raise, 8f);
-            ui.Text(24f, top + 21f, label, here || hovered ? Theme.Text : Theme.Sub);
+            ui.Text(24f, top + 21f, NameOf(target), here || hovered ? Theme.Text : Theme.Sub);
             if (!pressed || here) continue;
             page = target;
             overRows = false;
             stage.Play(settings, 0, now);
         }
 
-        ui.Text(24f, 586f, "ゲーム画面で試す", Theme.Sub, UiFont.Small);
-        if (ui.Button("try", host.Testing ? "止める" : "見本を出す", 12f, 604f, 160f)) host.Testing = !host.Testing;
-        ui.Text(24f, Foot + 2f, $"バージョン {host.Version}", Theme.Sub, UiFont.Small);
+        // どのページを開いていても見えるところに置き、読めない言語になっていても切り替えられるようにする。
+        ui.Text(24f, 506f, Words.LanguageLabel, Theme.Sub, UiFont.Small);
+        if (ui.Choose("language", Words.LanguageNames, 12f, 522f, 160f, Words.English ? 1 : 0, Words.LanguageNames.Length, 30f, UiFont.Small) is { } language)
+        {
+            host.UseLanguage(UiLanguage.Japanese + language);
+            unsaved = true;
+        }
+
+        ui.Text(24f, 586f, Words.TryOnScreen, Theme.Sub, UiFont.Small);
+        if (ui.Button("try", host.Testing ? Words.StopSample : Words.ShowSample, 12f, 604f, 160f)) host.Testing = !host.Testing;
+        ui.Text(24f, Foot + 2f, Words.Version(host.Version), Theme.Sub, UiFont.Small);
     }
+
+    private static string NameOf(Page page) => page switch
+    {
+        Page.Design => Words.DesignPage,
+        Page.Content => Words.ContentPage,
+        Page.Place => Words.PlacePage,
+        _ => Words.HidePage,
+    };
 
     /// <summary>
     /// 見本が動く場所。後ろのゲーム画面が透けるので、実際の背景での見え方が分かる。
@@ -223,7 +227,7 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         if (factor < 1f)
         {
             using (new ShrinkScope(ui.List, min, max, center, factor)) DrawSample();
-            ui.Text(Side + 14f, Top - 14f, $"見本は {factor * 100f:0} % に縮めて表示しています。", Theme.Sub, UiFont.Small);
+            ui.Text(Side + 14f, Top - 14f, Words.ShrunkSample(factor * 100f), Theme.Sub, UiFont.Small);
         }
         else
         {
@@ -247,7 +251,7 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         cardRow[0].Remaining = 10f - (float)(now / 1000 % 8);
         for (var i = 0; i < Designs.Length; i++)
         {
-            var (design, note) = Designs[i];
+            var design = Designs[i];
             var (row, column) = Math.DivRem(i, 2);
             var (left, top) = (Left + (column * (width + gap)), Top + 20f + (row * (height + gap)));
             var here = settings.Design == design;
@@ -257,8 +261,8 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
             ui.List.PushClipRect(ui.At(left, top), ui.At(left + width, top + picture), true);
             mini.Draw(ui.List, ui.At(left + (width / 2f), top + (picture / 2f)), MiniScale * ui.Scale, new BandLook(design, 1, true, false, 1, 1, 1f), cardRow, now);
             ui.List.PopClipRect();
-            ui.Text(left + 16f, top + picture + 24f, BandDesigns.NameOf(design), Theme.Text);
-            ui.Text(left + 16f, top + picture + 48f, note, Theme.Sub, UiFont.Small);
+            ui.Text(left + 16f, top + picture + 24f, Words.NameOf(design), Theme.Text);
+            ui.Text(left + 16f, top + picture + 48f, Words.NoteOf(design), Theme.Sub, UiFont.Small);
             ui.Frame(left, top, width, height, here ? ui.Accent : hovered ? Theme.Hover : Theme.Line, 10f, 2f);
             if (!pressed || here) continue;
             settings.Design = design;
@@ -272,54 +276,54 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
 
     private void DrawContent()
     {
-        if (ui.Switch("effect", "効果の文章", Left, Top + 32f, settings.Effect))
+        if (ui.Switch("effect", Words.EffectText, Left, Top + 32f, settings.Effect))
         {
             settings.Effect = !settings.Effect;
             Commit(StageSample.Settled);
         }
 
         ui.Enabled = settings.Effect;
-        ui.Text(Left, Top + 72f, "行数の上限", Theme.Sub, UiFont.Small);
-        if (Choose("lines", LineNames, Left, Top + 88f, settings.Lines - 1) is { } lines)
+        ui.Text(Left, Top + 72f, Words.LineLimit, Theme.Sub, UiFont.Small);
+        if (Choose("lines", Words.LineNames, Left, Top + 88f, settings.Lines - 1) is { } lines)
         {
             settings.Lines = lines + 1;
             Commit(StageSample.Settled);
         }
 
         ui.Enabled = true;
-        if (ui.Switch("time", "残り時間の数字", Left, Top + 161f, settings.Time))
+        if (ui.Switch("time", Words.TimeNumber, Left, Top + 161f, settings.Time))
         {
             settings.Time = !settings.Time;
             Commit(StageSample.Settled);
         }
 
-        ui.Paragraph(Left, Top + 200f, Column, "数字を消しても、線や輪の動きで残り時間が分かります。", Theme.Sub, 21f);
+        ui.Paragraph(Left, Top + 200f, Column, Words.TimeNumberNote, Theme.Sub, 21f);
 
-        if (ui.Switch("standard", "ゲーム標準の文字を消す", Left, Top + 268f, settings.HideStandard))
+        if (ui.Switch("standard", Words.HideStandard, Left, Top + 268f, settings.HideStandard))
         {
             settings.HideStandard = !settings.HideStandard;
             unsaved = true;
         }
 
         var problem = settings.HideStandard ? host.StandardProblem : null;
-        ui.Paragraph(Left, Top + 307f, Column, problem ?? "自分に付いたデバフの文字だけを消します。敵や味方に付いた分は残ります。", problem is null ? Theme.Sub : Theme.Warn, 21f);
+        ui.Paragraph(Left, Top + 307f, Column, problem ?? Words.HideStandardNote, problem is null ? Theme.Sub : Theme.Warn, 21f);
 
-        ui.Text(Second, Top + 30f, "表示する時間", Theme.Sub, UiFont.Small);
-        if (Choose("hold", HoldNames, Second, Top + 46f, settings.Hold ? 1 : 0) is { } hold)
+        ui.Text(Second, Top + 30f, Words.HoldLabel, Theme.Sub, UiFont.Small);
+        if (Choose("hold", Words.HoldNames, Second, Top + 46f, settings.Hold ? 1 : 0) is { } hold)
         {
             settings.Hold = hold == 1;
             Commit(0);
         }
 
         ui.Enabled = settings.Hold;
-        Slide("seconds", "付いてからの秒数", Second, Top + 110f, settings.Seconds, Settings.MinSeconds, Settings.MaxSeconds, "秒", value => settings.Seconds = value);
-        ui.Paragraph(Second, Top + 170f, Column, "デバフが残っていても、この秒数で消します。付け直されると、また出ます。", Theme.Sub, 21f);
+        Slide("seconds", Words.HoldSeconds, Second, Top + 110f, settings.Seconds, Settings.MinSeconds, Settings.MaxSeconds, Words.Seconds(settings.Seconds), value => settings.Seconds = value);
+        ui.Paragraph(Second, Top + 170f, Column, Words.HoldNote, Theme.Sub, 21f);
         ui.Enabled = true;
 
-        Slide("limit", "同時に出す数の上限", Second, Top + 236f, settings.Limit, Settings.MinLimit, Settings.MaxLimit, "個", value => settings.Limit = value, from: StageSample.Settled);
-        ui.Paragraph(Second, Top + 296f, Column, "上限を超えると、新しいものを優先して出し、下に「ほか2件」のように書きます。", Theme.Sub, 21f);
+        Slide("limit", Words.DebuffLimit, Second, Top + 236f, settings.Limit, Settings.MinLimit, Settings.MaxLimit, Words.Debuffs(settings.Limit), value => settings.Limit = value, from: StageSample.Settled);
+        ui.Paragraph(Second, Top + 296f, Column, Words.DebuffLimitNote, Theme.Sub, 21f);
 
-        ui.Text(Left, Foot, "PvP、ムービー、撮影モードでは表示しません。", Theme.Sub, UiFont.Small);
+        ui.Text(Left, Foot, Words.NotShownIn, Theme.Sub, UiFont.Small);
         if (!ResetLink()) return;
         settings.ResetContent();
         Commit(0);
@@ -331,12 +335,12 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
 
     private void DrawPlace()
     {
-        ui.Text(Left, Top + 32f, "位置と大きさ", Theme.Text, UiFont.Heading);
-        if (ui.Button("place", "画面で位置を決める", Left, Top + 62f, 176f)) host.StartPlacing();
-        ui.Text(Left + 192f, Top + 80f, $"横 {settings.X * 100f:0} %、縦 {settings.Y * 100f:0} %", Theme.Sub, UiFont.Small);
+        ui.Text(Left, Top + 32f, Words.PlaceHeading, Theme.Text, UiFont.Heading);
+        if (ui.Button("place", Words.PlaceOnScreen, Left, Top + 62f, 176f)) host.StartPlacing();
+        ui.Text(Left + 192f, Top + 80f, Words.PlaceAt(settings.X * 100f, settings.Y * 100f), Theme.Sub, UiFont.Small);
 
         var size = sizeDraft ?? settings.Size;
-        if (ui.Slider("size", "大きさ", Left, Top + 126f, Column, ref size, Settings.MinSize, Settings.MaxSize, Settings.SizeStep, $"{size:0} %", out var released)) sizeDraft = size;
+        if (ui.Slider("size", Words.Size, Left, Top + 126f, Column, ref size, Settings.MinSize, Settings.MaxSize, Settings.SizeStep, Words.Percent(size), out var released)) sizeDraft = size;
         if (released && sizeDraft is { } chosen)
         {
             settings.Size = (int)MathF.Round(chosen);
@@ -344,29 +348,29 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
             Commit(StageSample.Settled);
         }
 
-        ui.Text(Left, Top + 187f, "行のそろえ方", Theme.Sub, UiFont.Small);
-        if (Choose("align", AlignNames, Left, Top + 203f, settings.Align == RowAlign.Center ? 1 : 0) is { } align)
+        ui.Text(Left, Top + 187f, Words.Align, Theme.Sub, UiFont.Small);
+        if (Choose("align", Words.AlignNames, Left, Top + 203f, settings.Align == RowAlign.Center ? 1 : 0) is { } align)
         {
             settings.Align = align == 1 ? RowAlign.Center : RowAlign.Left;
             Commit(StageSample.Settled);
         }
 
-        ui.Text(Second, Top + 32f, "動き", Theme.Text, UiFont.Heading);
-        ui.Text(Second, Top + 73f, "入る向き", Theme.Sub, UiFont.Small);
-        if (Choose("from", FromNames, Second, Top + 89f, settings.From == DebuffBand.Side.Right ? 1 : 0) is { } from)
+        ui.Text(Second, Top + 32f, Words.MotionHeading, Theme.Text, UiFont.Heading);
+        ui.Text(Second, Top + 73f, Words.From, Theme.Sub, UiFont.Small);
+        if (Choose("from", Words.FromNames, Second, Top + 89f, settings.From == DebuffBand.Side.Right ? 1 : 0) is { } from)
         {
             settings.From = from == 1 ? DebuffBand.Side.Right : DebuffBand.Side.Left;
             Commit(0);
         }
 
-        ui.Text(Second, Top + 154f, "出る向き", Theme.Sub, UiFont.Small);
-        if (Choose("to", ToNames, Second, Top + 170f, settings.To == DebuffBand.Side.Right ? 1 : 0) is { } to)
+        ui.Text(Second, Top + 154f, Words.To, Theme.Sub, UiFont.Small);
+        if (Choose("to", Words.ToNames, Second, Top + 170f, settings.To == DebuffBand.Side.Right ? 1 : 0) is { } to)
         {
             settings.To = to == 1 ? DebuffBand.Side.Right : DebuffBand.Side.Left;
             Commit(StageSample.Leaving);
         }
 
-        Slide("speed", "動きの速さ", Second, Top + 234f, settings.Speed, Settings.MinSpeed, Settings.MaxSpeed, "%", value => settings.Speed = value, Settings.SpeedStep);
+        Slide("speed", Words.Speed, Second, Top + 234f, settings.Speed, Settings.MinSpeed, Settings.MaxSpeed, Words.Percent(settings.Speed), value => settings.Speed = value, Settings.SpeedStep);
 
         if (!ResetLink()) return;
         settings.ResetPlace();
@@ -383,15 +387,15 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         const float first = Head + 84f;
         const float last = Foot - 26f;
         const float height = 66f;
-        ui.Text(Left, 86f, "隠すデバフ", Theme.Text, UiFont.Heading);
-        ui.Text(Left, 112f, "最近自分に付いたデバフが、新しい順に並びます。隠したデバフは、いつもここに残ります。", Theme.Sub, UiFont.Small);
+        ui.Text(Left, 86f, Words.HidePage, Theme.Text, UiFont.Heading);
+        ui.Text(Left, 112f, Words.HideNote, Theme.Sub, UiFont.Small);
         if (!overRows)
         {
             kinds.Clear();
             kinds.AddRange(settings.Recent.Concat(settings.Hidden.Except(settings.Recent)));
         }
 
-        if (kinds.Count == 0) ui.Text(Left, first + 40f, "まだ何もありません。デバフが付くと、ここに並びます。", Theme.Sub);
+        if (kinds.Count == 0) ui.Text(Left, first + 40f, Words.HideEmpty, Theme.Sub);
         if (shortenedFor != ui.Scale)
         {
             shortened.Clear();
@@ -426,9 +430,9 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         ui.Accent = accent;
 
         var count = settings.Hidden.Count;
-        ui.Text(Left, Foot, count > 0 ? $"{count}件を隠しています。" : "隠しているデバフはありません。", Theme.Sub, UiFont.Small);
+        ui.Text(Left, Foot, Words.HiddenCount(count), Theme.Sub, UiFont.Small);
         ui.Enabled = count > 0;
-        if (ui.Link("show.all", "すべて表示に戻す", Right, Foot, right: true))
+        if (ui.Link("show.all", Words.ShowAll, Right, Foot, right: true))
         {
             settings.Hidden.Clear();
             unsaved = true;
@@ -452,7 +456,7 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         if (note) ui.Text(Left + 50f, top + 45f, ShortOf(kind, info.Effect, right - choice - 16f - Left - 50f), Theme.Sub, UiFont.Small);
         ui.Enabled = true;
 
-        if (ui.Choose($"hide.{kind}", HideNames, right - choice, top + 15f, choice, hidden ? 1 : 0, 2, 30f, UiFont.Small) is not { } chosen) return;
+        if (ui.Choose($"hide.{kind}", Words.HideNames, right - choice, top + 15f, choice, hidden ? 1 : 0, 2, 30f, UiFont.Small) is not { } chosen) return;
         if (chosen == 1) settings.Hidden.Add(kind);
         else settings.Hidden.Remove(kind);
         unsaved = true;
@@ -489,12 +493,12 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
 
     private int? Choose(string id, ReadOnlySpan<string> names, float x, float y, int current) => ui.Choose(id, names, x, y, Column, current, names.Length, 30f, UiFont.Small);
 
-    private bool ResetLink() => ui.Link("reset", "このページを初期値に戻す", Right, Foot, right: true);
+    private bool ResetLink() => ui.Link("reset", Words.ResetPage, Right, Foot, right: true);
 
-    private void Slide(string id, string label, float x, float y, int current, int min, int max, string unit, Action<int> set, int step = 1, double from = 0)
+    private void Slide(string id, string label, float x, float y, int current, int min, int max, string shown, Action<int> set, int step = 1, double from = 0)
     {
         var value = (float)current;
-        if (!ui.Slider(id, label, x, y, Column, ref value, min, max, step, $"{current} {unit}", out _)) return;
+        if (!ui.Slider(id, label, x, y, Column, ref value, min, max, step, shown, out _)) return;
         set((int)MathF.Round(value));
         Commit(from);
     }

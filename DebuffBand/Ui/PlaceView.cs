@@ -12,7 +12,6 @@ namespace DebuffBand.Ui;
 /// </summary>
 internal sealed class PlaceView(Settings settings, BandList list, IUiFonts fonts, Action finish)
 {
-    private const string Guide = "一覧をつかんで、好きな場所へ動かしてください。";
     private const float BarHeight = 60f;
     private const float BarMargin = 28f;
     private const ImGuiWindowFlags Flags = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove
@@ -117,7 +116,7 @@ internal sealed class PlaceView(Settings settings, BandList list, IUiFonts fonts
     private void DrawBar(Vector2 screenPos, Vector2 screenSize, float uiScale, bool onTop)
     {
         ui.Scale = uiScale;
-        var text = ui.Measure(Guide, UiFont.Body);
+        var text = ui.Measure(Words.PlaceGuide, UiFont.Body);
         var width = 20f + text + 20f + 112f + 10f + 80f + 10f + 64f + 14f;
         var size = new Vector2(width, BarHeight) * uiScale;
         var place = screenPos + new Vector2((screenSize.X - size.X) / 2f, onTop ? BarMargin * uiScale : screenSize.Y - size.Y - (BarMargin * uiScale));
@@ -128,16 +127,16 @@ internal sealed class PlaceView(Settings settings, BandList list, IUiFonts fonts
             ui.Begin(place, uiScale);
             ui.Accent = Theme.AccentOf(settings.Design);
             ui.Fill(0f, 0f, width, BarHeight, Theme.Side, 12f);
-            ui.Text(20f, BarHeight / 2f, Guide, Theme.Text);
+            ui.Text(20f, BarHeight / 2f, Words.PlaceGuide, Theme.Text);
             var left = 20f + text + 20f;
-            if (ui.Button("home", "初期の位置", left, 12f, 112f))
+            if (ui.Button("home", Words.PlaceReset, left, 12f, 112f))
             {
                 var initial = new Settings();
                 (settings.X, settings.Y) = (initial.X, initial.Y);
             }
 
-            if (ui.Button("cancel", "やめる", left + 122f, 12f, 80f)) Cancel();
-            else if (ui.Button("done", "決定", left + 212f, 12f, 64f, strong: true)) End();
+            if (ui.Button("cancel", Words.PlaceCancel, left + 122f, 12f, 80f)) Cancel();
+            else if (ui.Button("done", Words.PlaceDone, left + 212f, 12f, 64f, strong: true)) End();
         }
 
         ImGui.End();

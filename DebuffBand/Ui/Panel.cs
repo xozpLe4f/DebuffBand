@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using DebuffBand.Drawing;
 
 namespace DebuffBand.Ui;
 
@@ -22,7 +23,7 @@ internal interface IUiFonts
 
 /// <summary>
 /// 設定画面の部品。位置と長さは、拡大率が1のときのピクセルで、画面の左上から測る。
-/// 部品の見た目はすべて自分で描き、押せる範囲の判定だけを ImGui に任せる。DamageWave の設定画面と同じもの。
+/// 部品の見た目はすべて自分で描き、押せる範囲の判定だけを ImGui に任せる。元は DamageWave の設定画面のもの。
 /// </summary>
 internal sealed class Panel(IUiFonts fonts)
 {
@@ -128,17 +129,9 @@ internal sealed class Panel(IUiFonts fonts)
             // 句読点は、次の行の頭に送らない。
             var hanging = i < text.Length && text[i] is '、' or '。' or ')';
             if (i < text.Length && (hanging || Measure(text[from..(i + 1)], font) <= width)) continue;
-            // 英単語は途中で切らず、手前の空白で折り返す。
-            var end = i;
-            if (i < text.Length && char.IsAsciiLetterOrDigit(text[i]) && char.IsAsciiLetterOrDigit(text[i - 1]))
-            {
-                var space = text.LastIndexOf(' ', i - 1, i - from);
-                if (space > from) end = space + 1;
-            }
-
+            var end = i < text.Length ? LineBreaker.EndOf(text, from, i) : i;
             lines.Add(text[from..end].TrimEnd());
-            from = end;
-            i = end;
+            from = i = LineBreaker.AfterSpaces(text, end);
         }
 
         return lines;

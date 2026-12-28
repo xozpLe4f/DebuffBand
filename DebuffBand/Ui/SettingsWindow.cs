@@ -17,8 +17,11 @@ internal sealed class SettingsWindow : Window
     private readonly Func<(float ListScale, double NowMs)> moment;
     private float scale = 1f;
 
+    /// <summary>窓の名前。### から後ろは、窓を見分けるための印なので、言語が変わっても同じにする。</summary>
+    private static string Title => $"{Words.WindowTitle}###DebuffBandPanel";
+
     public SettingsWindow(SettingsView view, UiFonts fonts, Func<(float ListScale, double NowMs)> moment)
-        : base("DebuffBand 設定###DebuffBandPanel")
+        : base(Title)
     {
         this.view = view;
         this.fonts = fonts;
@@ -44,6 +47,7 @@ internal sealed class SettingsWindow : Window
 
     public override void PreDraw()
     {
+        WindowName = Title;
         scale = FitScale();
         fonts.Use(scale);
         Size = new Vector2(SettingsView.Width, SettingsView.Height) * scale / ImGuiHelpers.GlobalScale;

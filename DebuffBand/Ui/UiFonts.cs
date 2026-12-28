@@ -25,8 +25,8 @@ internal static class UiFontSizes
 /// <summary>設定画面の書体を Dalamud に用意してもらう。画面を初めて開くまでは、何も作らない。</summary>
 internal sealed class UiFonts(IUiBuilder builder) : IUiFonts, IDisposable
 {
-    /// <summary>日本語の文字に、デバフの効果に出てくる全角の「-」を足したもの。</summary>
-    private static readonly ushort[] Letters = [.. GlyphRangesJapanese.GlyphRanges.TakeWhile(v => v != 0), 0xFF0D, 0xFF0D, 0];
+    /// <summary>日本語の文字に、デバフの名前と効果に出てくる全角の「-」と、フランス語の「Œ」などを足したもの。</summary>
+    private static readonly ushort[] Letters = [.. GlyphRangesJapanese.GlyphRanges.TakeWhile(v => v != 0), 0x0100, 0x017F, 0xFF0D, 0xFF0D, 0];
 
     private IFontAtlas? atlas;
     private IFontHandle[] handles = [];
