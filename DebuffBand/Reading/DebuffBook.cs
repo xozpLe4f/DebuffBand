@@ -24,9 +24,6 @@ internal sealed record DebuffInfo(uint Id, string Name, string Effect, uint Icon
 /// <summary>ゲームに入っているデバフの一覧。名前と効果は、ゲームの表示言語のもの。</summary>
 internal sealed class DebuffBook
 {
-    /// <summary>名前がまだ分からないときに出す文字。</summary>
-    public const string UnknownName = "名称不明のデバフ";
-
     /// <summary>ステータスの分類のうち、デバフを表す番号。1 はバフ。</summary>
     private const byte DebuffCategory = 2;
 
@@ -60,8 +57,10 @@ internal sealed class DebuffBook
     public DebuffInfo? Find(uint id)
     {
         if (!all.TryGetValue(id, out var info) || !info.IsWithheld) return info;
+
+        // 本当の文字が届いたときと、プラグインの言語が変わったときに、中身が替わる。
         var again = Read(sheet.GetRow(id));
-        return again.IsWithheld ? info : Keep(again);
+        return again == info ? info : Keep(again);
     }
 
     /// <summary>見た目の同じデバフの代表の番号。</summary>
@@ -76,7 +75,7 @@ internal sealed class DebuffBook
         var withheld = name.StartsWith(WithheldMark, StringComparison.Ordinal) || effect.StartsWith(WithheldMark, StringComparison.Ordinal);
         return new DebuffInfo(
             row.RowId,
-            name.StartsWith(WithheldMark, StringComparison.Ordinal) ? UnknownName : name,
+            name.StartsWith(WithheldMark, StringComparison.Ordinal) ? Words.UnknownDebuff : name,
             effect.StartsWith(WithheldMark, StringComparison.Ordinal) ? string.Empty : effect,
             row.Icon, row.MaxStacks, row.IsPermanent) { IsWithheld = withheld };
     }

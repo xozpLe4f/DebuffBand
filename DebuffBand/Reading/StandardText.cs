@@ -29,8 +29,7 @@ internal sealed unsafe class StandardText(IGameInteropProvider interop, IPluginL
     public bool Active => hook is { IsDisposed: false };
 
     /// <summary>頼まれているのに消せない理由。問題がなければ null。</summary>
-    public string? Problem => breaker.Tripped ? "エラーが続いたため、標準の文字に戻しました。入れ直すと、もう一度試します。"
-        : failed ? "今のゲームでは使えませんでした。標準の文字は、そのまま出ます。" : null;
+    public string? Problem => breaker.Tripped ? Words.StandardStopped : failed ? Words.StandardFailed : null;
 
     /// <summary>ゲームの関数の場所。見つからなければ 0。</summary>
     public static nint FindFunction() => (nint)ScreenLog.Addresses.AddScreenLogEntry.Value;
