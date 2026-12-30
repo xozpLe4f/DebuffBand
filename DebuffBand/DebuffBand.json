@@ -14,5 +14,5 @@
   ],
   "RepoUrl": "https://github.com/xozpLe4f/DebuffBand",
   "IconUrl": "https://raw.githubusercontent.com/xozpLe4f/DebuffBand/main/images/icon.png",
-  "Changelog": "The plugin is now available in English. Switch with \"language\" at the bottom left of the settings. English, German, and French texts no longer break in the middle of a word.\n\n英語に対応しました。設定画面の左下の「language」で切り替えられます。日本語での見た目は変わらず、今の設定もそのまま引き継がれます。"
+  "Changelog": "The settings window has a new, calmer look in black and gray. Everything is where it was, the debuff list looks the same, and your settings are kept.\n\n設定画面を、黒とグレーを基調にした落ち着いた見た目に変えました。項目の場所と使い方、デバフの一覧の見た目は、今までと同じです。今の設定は、そのまま引き継がれます。"
 }
