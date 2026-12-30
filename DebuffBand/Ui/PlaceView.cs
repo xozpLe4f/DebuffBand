@@ -72,7 +72,6 @@ internal sealed class PlaceView(Settings settings, BandList list, IUiFonts fonts
         if (ImGui.Begin("DebuffBand place box", Flags))
         {
             ui.Begin(min, uiScale);
-            ui.Accent = Theme.AccentOf(settings.Design);
             ImGui.SetCursorScreenPos(min);
             ImGui.InvisibleButton("box", max - min);
             var held = ImGui.IsItemActive();
@@ -125,8 +124,7 @@ internal sealed class PlaceView(Settings settings, BandList list, IUiFonts fonts
         if (ImGui.Begin("DebuffBand place bar", Flags))
         {
             ui.Begin(place, uiScale);
-            ui.Accent = Theme.AccentOf(settings.Design);
-            ui.Fill(0f, 0f, width, BarHeight, Theme.Side, 12f);
+            ui.Fill(0f, 0f, width, BarHeight, Theme.Side, Theme.WindowCorner);
             ui.Text(20f, BarHeight / 2f, Words.PlaceGuide, Theme.Text);
             var left = 20f + text + 20f;
             if (ui.Button("home", Words.PlaceReset, left, 12f, 112f))

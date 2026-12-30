@@ -60,7 +60,6 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
     private const float Column = 330f;
     private const float Second = Right - Column;
     private const float Foot = Height - 28f;
-    private const float Radius = 14f;
 
     private enum Page
     {
@@ -112,13 +111,15 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         now = nowMs;
         CloseRequested = false;
         ui.Begin(topLeft, scale);
-        ui.Accent = Theme.AccentOf(settings.Design);
+        ui.Accent = Theme.Pick;
 
         DrawHead();
         DrawSide();
+        ui.Fill(0f, Head - 1f, Width, 1f, Theme.Line);
+        ui.Fill(Side - 1f, Head, 1f, Height - Head, Theme.Line);
         if (page != Page.Hide) DrawStage(listScale);
         var top = page == Page.Hide ? Head : Top;
-        ui.Fill(Side, top, Main, Height - top, Theme.Surface, Radius, ImDrawFlags.RoundCornersBottomRight);
+        ui.Fill(Side, top, Main, Height - top, Theme.Surface, Theme.WindowCorner, ImDrawFlags.RoundCornersBottomRight);
         switch (page)
         {
             case Page.Design: DrawDesigns(); break;
@@ -127,6 +128,7 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
             default: DrawHide(); break;
         }
 
+        ui.Frame(0f, 0f, Width, Height, Theme.Line, Theme.WindowCorner, 1f);
         if (unsaved && !ImGui.IsAnyItemActive()) Save();
     }
 
@@ -137,7 +139,7 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
     private void DrawHead()
     {
         var label = Words.ShowDebuffs;
-        ui.Fill(0f, 0f, Width, Head, Theme.Side, Radius, ImDrawFlags.RoundCornersTop);
+        ui.Fill(0f, 0f, Width, Head, Theme.Side, Theme.WindowCorner, ImDrawFlags.RoundCornersTop);
         ui.Text(24f, Head / 2f, "DebuffBand", Theme.Text, UiFont.Heading);
 
         var close = Width - 48f;
@@ -150,7 +152,7 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         }
 
         if (ui.Press("close", close, 11f, 34f, 34f, out var hovered)) CloseRequested = true;
-        if (hovered) ui.Fill(close, 11f, 34f, 34f, Theme.Hover, 8f);
+        if (hovered) ui.Fill(close, 11f, 34f, 34f, Theme.Hover, Theme.Corner);
         var cross = hovered ? Theme.Text : Theme.Sub;
         ui.Stroke(close + 12f, 23f, close + 22f, 33f, cross, 2f);
         ui.Stroke(close + 22f, 23f, close + 12f, 33f, cross, 2f);
@@ -176,14 +178,14 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
 
     private void DrawSide()
     {
-        ui.Fill(0f, Head, Side, Height - Head, Theme.Side, Radius, ImDrawFlags.RoundCornersBottomLeft);
+        ui.Fill(0f, Head, Side, Height - Head, Theme.Side, Theme.WindowCorner, ImDrawFlags.RoundCornersBottomLeft);
         foreach (var target in Enum.GetValues<Page>())
         {
             var i = (int)target;
             var top = 64f + (i * 46f);
             var here = target == page;
             var pressed = ui.Press($"page.{i}", 12f, top, 160f, 42f, out var hovered);
-            if (here) ui.Fill(12f, top, 160f, 42f, Theme.Raise, 8f);
+            if (here) ui.Fill(0f, top, Side, 42f, Theme.Raise);
             ui.Text(24f, top + 21f, NameOf(target), here || hovered ? Theme.Text : Theme.Sub);
             if (!pressed || here) continue;
             page = target;
@@ -256,14 +258,15 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
             var (left, top) = (Left + (column * (width + gap)), Top + 20f + (row * (height + gap)));
             var here = settings.Design == design;
             var pressed = ui.Press($"design.{i}", left, top, width, height, out var hovered);
-            ui.Fill(left, top, width, height, Theme.Plate, 10f);
-            ui.Fill(left, top, width, picture, Theme.Sky, 10f, ImDrawFlags.RoundCornersTop);
+            ui.Fill(left, top, width, height, Theme.Plate, Theme.Corner);
+            ui.Fill(left, top, width, picture, Theme.Sky, Theme.Corner, ImDrawFlags.RoundCornersTop);
+            if (here) ui.Fill(left, top + picture, width, height - picture, ui.Accent, Theme.Corner, ImDrawFlags.RoundCornersBottom);
             ui.List.PushClipRect(ui.At(left, top), ui.At(left + width, top + picture), true);
             mini.Draw(ui.List, ui.At(left + (width / 2f), top + (picture / 2f)), MiniScale * ui.Scale, new BandLook(design, 1, true, false, 1, 1, 1f), cardRow, now);
             ui.List.PopClipRect();
-            ui.Text(left + 16f, top + picture + 24f, Words.NameOf(design), Theme.Text);
-            ui.Text(left + 16f, top + picture + 48f, Words.NoteOf(design), Theme.Sub, UiFont.Small);
-            ui.Frame(left, top, width, height, here ? ui.Accent : hovered ? Theme.Hover : Theme.Line, 10f, 2f);
+            ui.Text(left + 16f, top + picture + 24f, Words.NameOf(design), here ? Theme.Ink : Theme.Text);
+            ui.Text(left + 16f, top + picture + 48f, Words.NoteOf(design), here ? Theme.PickSub : Theme.Sub, UiFont.Small);
+            ui.Frame(left, top, width, height, here ? ui.Accent : hovered ? Theme.Hover : Theme.Line, Theme.Corner, 1f);
             if (!pressed || here) continue;
             settings.Design = design;
             Commit(0);
@@ -403,7 +406,7 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         }
 
         // 多いときに中だけを動かせるよう、小さな窓の中に描き、終わったら元の画面に戻す。
-        var (home, scale, accent) = (ui.At(0f, 0f), ui.Scale, ui.Accent);
+        var (home, scale) = (ui.At(0f, 0f), ui.Scale);
         var overflow = kinds.Count * height > last - first;
         PushScrollStyle(scale);
         ImGui.SetCursorScreenPos(ui.At(Left, first));
@@ -412,7 +415,6 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
             overRows = ImGui.IsWindowHovered(ImGuiHoveredFlags.ChildWindows | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
             var scroll = ImGui.GetScrollY();
             ui.Begin(home - new Vector2(0f, scroll), scale);
-            ui.Accent = accent;
             for (var i = 0; i < kinds.Count; i++)
             {
                 var top = first + (i * height);
@@ -427,7 +429,7 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         ImGui.EndChild();
         PopScrollStyle();
         ui.Begin(home, scale);
-        ui.Accent = accent;
+        ui.Accent = Theme.Pick;
 
         var count = settings.Hidden.Count;
         ui.Text(Left, Foot, Words.HiddenCount(count), Theme.Sub, UiFont.Small);
@@ -456,6 +458,8 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
         if (note) ui.Text(Left + 50f, top + 45f, ShortOf(kind, info.Effect, right - choice - 16f - Left - 50f), Theme.Sub, UiFont.Small);
         ui.Enabled = true;
 
+        // 隠したものだけを目立たせる。
+        ui.Accent = hidden ? Theme.Pick : Theme.Usual;
         if (ui.Choose($"hide.{kind}", Words.HideNames, right - choice, top + 15f, choice, hidden ? 1 : 0, 2, 30f, UiFont.Small) is not { } chosen) return;
         if (chosen == 1) settings.Hidden.Add(kind);
         else settings.Hidden.Remove(kind);
@@ -474,7 +478,7 @@ internal sealed class SettingsView(Settings settings, BandList list, BandList mi
     {
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
         ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize, 10f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, 5f * scale);
+        ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, Theme.Corner * scale);
         ImGui.PushStyleColor(ImGuiCol.ScrollbarBg, 0u);
         ImGui.PushStyleColor(ImGuiCol.ScrollbarGrab, ui.Pack(Theme.Line));
         ImGui.PushStyleColor(ImGuiCol.ScrollbarGrabHovered, ui.Pack(Theme.Hover));
